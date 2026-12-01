@@ -239,6 +239,12 @@ async function handleRawScanData(rawText: string) {
     return
   }
 
+  // QR Take Away bukan meja; validasinya tetap lewat backend di setTable().
+  if (detectedCode === 'TAKEAWAY') {
+    await applyVerifiedTable({ id: 0, code: 'TAKEAWAY', floor: 'Take Away' })
+    return
+  }
+
   // Pastikan kode benar-benar ada di database, bukan hasil tebakan.
   if (tables.value.length === 0) {
     await loadTables()

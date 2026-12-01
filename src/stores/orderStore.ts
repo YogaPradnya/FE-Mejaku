@@ -60,6 +60,13 @@ export const useOrderStore = defineStore('order', () => {
   const currentAddons = ref<AddonOption[]>([])
   const quantity = ref<number>(1) // quantity for the item currently being customized
   const customerNote = ref<string>('')
+  // Wajib untuk Take Away (dipanggil saat pesanan siap).
+  const customerName = ref<string>('')
+
+  const isTakeAway = computed(() => !!table.value.isTakeAway)
+  const placeLabel = computed(() =>
+    table.value.isTakeAway ? 'Take Away' : `Meja ${table.value.tableNumber || '—'}`
+  )
 
   // Promo code & discounts
   const promoCode = ref<string>('')
@@ -260,6 +267,7 @@ export const useOrderStore = defineStore('order', () => {
         tableNumber: String(res.data.code || code).toUpperCase(),
         floor: parseInt(String(res.data.floor).replace(/\D/g, ''), 10) || tableInfo.floor || 1,
         isVerified: true,
+        isTakeAway: !!res.data.is_take_away,
       }
       syncWithStorage()
       return true
@@ -361,6 +369,10 @@ export const useOrderStore = defineStore('order', () => {
     if (!tableCode) {
       throw new Error('Meja belum terverifikasi. Pindai QR meja terlebih dahulu sebelum memesan.')
     }
+    const name = customerName.value.trim()
+    if (table.value.isTakeAway && !name) {
+      throw new Error('Isi nama pemesan untuk pesanan Take Away agar bisa dipanggil saat pesanan siap.')
+    }
     // Idempotency key stabil per isi keranjang: retry request yang sama
     // (mis. double-klik) tidak membuat order ganda di backend.
     const cartSig = cartItems.value.map((it) => `${it.itemId}x${it.quantity}`).join('|')
@@ -369,6 +381,7 @@ export const useOrderStore = defineStore('order', () => {
       : `mejaku-${tableCode}-${cartSig}-${Date.now()}`
     const payload = {
       table_code: tableCode,
+      customer_name: name || undefined,
       notes: customerNote.value.trim() || undefined,
       promo_code: promoCode.value || undefined,
       idempotency_key,
@@ -663,6 +676,7 @@ export const useOrderStore = defineStore('order', () => {
         appliedDiscount: appliedDiscount.value,
         promoCode: promoCode.value,
         table: table.value,
+        customerName: customerName.value,
         order: currentOrder.value,
         paymentDeadline: paymentDeadline.value,
         orderHistory: orderHistory.value,
@@ -687,6 +701,7 @@ export const useOrderStore = defineStore('order', () => {
           cartItems.value = saved.cartItems
         }
         if (saved.table) table.value = saved.table
+        if (typeof saved.customerName === 'string') customerName.value = saved.customerName
         if (saved.appliedDiscount) appliedDiscount.value = Number(saved.appliedDiscount) || 0
         if (saved.promoCode) promoCode.value = saved.promoCode
         if (saved.order) currentOrder.value = saved.order
@@ -734,6 +749,9 @@ export const useOrderStore = defineStore('order', () => {
 
   return {
     table,
+    isTakeAway,
+    placeLabel,
+    customerName,
     setTable,
     cartItems,
     addItemToCart,

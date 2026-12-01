@@ -73,6 +73,8 @@ export interface TableInfo {
   tableNumber: string
   floor: number
   isVerified: boolean
+  /** QR Take Away (/pesan/TAKEAWAY): pesanan dibungkus, tanpa meja. */
+  isTakeAway?: boolean
 }
 
 export type PaymentMethodType = 'qris' | 'bank_va' | 'cashier'
@@ -96,7 +98,8 @@ export interface Order {
   expiresAt: string
   merchant: string
   table: TableInfo
-  fulfillment: 'dine_in' | 'delivery'
+  fulfillment: 'dine_in' | 'delivery' | 'take_away'
+  customerName?: string
   item: SelectedItemConfig
   items?: CartItem[]
   customerNote: string

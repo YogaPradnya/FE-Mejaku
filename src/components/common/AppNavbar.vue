@@ -106,7 +106,7 @@ function handleReorder(orderId: string) {
           <span class="live-pulse-dot" />
           <CheckCircle :size="14" class="verified-icon" />
           <span class="table-pill-text">
-            Meja {{ orderStore.table.tableNumber }}<span class="pill-verified-word"> Terverifikasi</span>
+            {{ orderStore.placeLabel }}<span class="pill-verified-word"> Terverifikasi</span>
           </span>
         </div>
 

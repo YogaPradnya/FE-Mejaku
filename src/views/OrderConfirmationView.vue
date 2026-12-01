@@ -157,14 +157,16 @@ function handleReorderThisOrder() {
           <div class="table-card card-surface">
             <div class="card-head-between">
               <div>
-                <h3 class="card-section-title">Detail Pengantaran Meja</h3>
+                <h3 class="card-section-title">{{ orderTable.isTakeAway ? 'Detail Pengambilan Take Away' : 'Detail Pengantaran Meja' }}</h3>
                 <span class="card-section-sub">
-                  Pastikan Anda tetap duduk di meja yang sesuai dengan sistem QR kami.
+                  {{ orderTable.isTakeAway
+                    ? 'Tunggu namamu dipanggil di kasir untuk mengambil pesanan.'
+                    : 'Pastikan Anda tetap duduk di meja yang sesuai dengan sistem QR kami.' }}
                 </span>
               </div>
               <div class="badge-pill badge-pill-success">
                 <CheckCircle2 :size="13" />
-                <span>Sesuai QR Meja</span>
+                <span>{{ orderTable.isTakeAway ? 'QR Take Away' : 'Sesuai QR Meja' }}</span>
               </div>
             </div>
 
@@ -173,7 +175,16 @@ function handleReorderThisOrder() {
               <div class="qr-round-icon">
                 <QrCode :size="24" />
               </div>
-              <div class="table-location-meta">
+              <div v-if="orderTable.isTakeAway" class="table-location-meta">
+                <span class="meta-sub">Take Away atas nama</span>
+                <strong class="meta-title">
+                  {{ orderStore.currentOrder?.customerName || orderStore.customerName || '—' }}
+                </strong>
+                <p class="meta-desc">
+                  Pesanan dibungkus dan bisa diambil di kasir saat siap.
+                </p>
+              </div>
+              <div v-else class="table-location-meta">
                 <span class="meta-sub">Meja Terpilih Anda</span>
                 <strong class="meta-title">
                   Meja {{ orderTable.tableNumber || '—' }} · Lantai {{ orderTable.floor }}

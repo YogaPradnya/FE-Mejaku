@@ -49,7 +49,9 @@ async function applyTableFromRoute() {
   if (isValid) {
     scanToast.value = {
       type: 'success',
-      message: `QR Meja ${orderStore.table.tableNumber} berhasil terhubung! Pesananmu akan diantar ke mejamu.`,
+      message: orderStore.isTakeAway
+        ? 'Mode Take Away aktif! Pesananmu akan dibungkus — isi namamu saat checkout untuk dipanggil.'
+        : `QR Meja ${orderStore.table.tableNumber} berhasil terhubung! Pesananmu akan diantar ke mejamu.`,
     }
   } else {
     scanToast.value = {
@@ -150,7 +152,7 @@ function clearSearch() {
           <X v-else :size="18" />
         </div>
         <div class="toast-text">
-          <strong>{{ scanToast.type === 'success' ? 'QR Meja Terhubung!' : 'QR Meja Tidak Valid' }}</strong>
+          <strong>{{ scanToast.type === 'success' ? (orderStore.isTakeAway ? 'QR Take Away Terhubung!' : 'QR Meja Terhubung!') : 'QR Meja Tidak Valid' }}</strong>
           <span>{{ scanToast.message }}</span>
         </div>
         <button
@@ -256,7 +258,8 @@ function clearSearch() {
               }}
             </h2>
             <p class="catalog-count-text">
-              Menampilkan {{ filteredMenuItems.length }} hidangan lezat siap diantar ke Meja {{ orderStore.table.tableNumber }}
+              Menampilkan {{ filteredMenuItems.length }} hidangan lezat
+              {{ orderStore.isTakeAway ? 'siap dibungkus (Take Away)' : `siap diantar ke Meja ${orderStore.table.tableNumber}` }}
             </p>
           </div>
 
@@ -320,7 +323,7 @@ function clearSearch() {
               <div class="cart-text-details">
                 <div class="cart-title-row">
                   <span class="cart-item-name">{{ orderStore.totalQuantity }} Menu Dipilih</span>
-                  <span class="cart-table-tag">Meja {{ orderStore.table.tableNumber }}</span>
+                  <span class="cart-table-tag">{{ orderStore.placeLabel }}</span>
                 </div>
                 <div class="cart-subtotal-price">
                   Total: <strong>{{ formatRupiah(orderStore.pricing.total) }}</strong>

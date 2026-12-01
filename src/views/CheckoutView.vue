@@ -272,9 +272,11 @@ async function handleCreateOrder() {
                 <div class="step-title-wrap">
                   <span class="step-num font-display">2</span>
                   <div>
-                    <h2 class="step-title">Santap di Meja</h2>
+                    <h2 class="step-title">{{ orderStore.isTakeAway ? 'Take Away (Dibungkus)' : 'Santap di Meja' }}</h2>
                     <span class="step-subtitle">
-                      Pesananmu akan langsung diantarkan pramusaji ke meja terverifikasi
+                      {{ orderStore.isTakeAway
+                        ? 'Pesananmu dibungkus, namamu akan dipanggil di kasir saat siap'
+                        : 'Pesananmu akan langsung diantarkan pramusaji ke meja terverifikasi' }}
                     </span>
                   </div>
                 </div>
@@ -287,12 +289,12 @@ async function handleCreateOrder() {
                     <QrCode :size="20" />
                   </div>
                   <div>
-                    <span class="banner-eyebrow">MEJAMU</span>
+                    <span class="banner-eyebrow">{{ orderStore.isTakeAway ? 'JENIS PESANAN' : 'MEJAMU' }}</span>
                     <div class="banner-table-title">
-                      Meja {{ orderStore.table.tableNumber }}
+                      {{ orderStore.placeLabel }}
                     </div>
                     <span class="banner-table-sub">
-                      Lantai {{ orderStore.table.floor }}
+                      {{ orderStore.isTakeAway ? 'Ambil di kasir' : `Lantai ${orderStore.table.floor}` }}
                       <template v-if="!orderStore.table.isVerified"> · Belum terverifikasi</template>
                     </span>
                   </div>
@@ -302,6 +304,21 @@ async function handleCreateOrder() {
                   <Check :size="13" />
                   <span>Kode QR terverifikasi</span>
                 </div>
+              </div>
+
+              <div v-if="orderStore.isTakeAway" class="note-input-container takeaway-name">
+                <label for="customer-name" class="takeaway-name-label">Nama pemesan <span aria-hidden="true">*</span></label>
+                <input
+                  id="customer-name"
+                  v-model="orderStore.customerName"
+                  type="text"
+                  maxlength="60"
+                  required
+                  autocomplete="given-name"
+                  class="note-textarea takeaway-name-input"
+                  placeholder="Contoh: Andi"
+                />
+                <span class="note-hint">Dipakai kasir untuk memanggilmu saat pesanan siap.</span>
               </div>
             </div>
 
@@ -886,6 +903,22 @@ async function handleCreateOrder() {
 }
 
 /* Note Textarea */
+.takeaway-name {
+  margin-top: 16px;
+}
+
+.takeaway-name-label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.takeaway-name-input {
+  min-height: 0;
+  resize: none;
+}
+
 .note-input-container {
   display: flex;
   flex-direction: column;

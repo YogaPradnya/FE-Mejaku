@@ -247,7 +247,8 @@ export function transformBackendOrder(raw: any): Order {
         subtotal: 0,
       }
 
-  const tableCode = raw.table?.code || ''
+  const isTakeAway = raw.delivery_type === 'take_away'
+  const tableCode = isTakeAway ? 'TAKEAWAY' : raw.table?.code || ''
   const floorNum = parseInt(String(raw.table?.floor || '1').replace(/\D/g, ''), 10) || 1
   const payment = raw.payment || {}
   const rawPaymentMethod = payment.method || raw.payment_method
@@ -263,8 +264,10 @@ export function transformBackendOrder(raw: any): Order {
       tableNumber: tableCode,
       floor: floorNum,
       isVerified: true,
+      isTakeAway,
     },
-    fulfillment: raw.delivery_type === 'delivery' ? 'delivery' : 'dine_in',
+    fulfillment: isTakeAway ? 'take_away' : raw.delivery_type === 'delivery' ? 'delivery' : 'dine_in',
+    customerName: raw.customer_name || undefined,
     item: firstItem,
     items: orderItems,
     customerNote: raw.notes || '',
