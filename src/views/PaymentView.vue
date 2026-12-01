@@ -1005,7 +1005,7 @@ onUnmounted(() => {
 
               <div class="order-id-badge-row">
                 <strong class="order-id-val">{{ currentOrderNumber }}</strong>
-                <span class="badge-pill badge-pill-success">Meja {{ orderTable.tableNumber }}</span>
+                <span class="badge-pill badge-pill-success">Meja {{ orderTable.tableNumber || '—' }}</span>
               </div>
 
               <div class="summary-dishes-list">

@@ -10,8 +10,17 @@ import type {
   PaymentStatus,
 } from '@/types'
 import { getApiBaseUrl } from '@/api/client'
+import { ENV } from '@/config/env'
 
-export const FALLBACK_FOOD_IMAGE = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'
+/**
+ * Gambar pengganti netral saat foto menu dari backend kosong / gagal dimuat.
+ * Inline SVG agar tidak bergantung ke layanan gambar eksternal.
+ */
+export const FALLBACK_FOOD_IMAGE =
+  'data:image/svg+xml;charset=UTF-8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#F5ECE1"/><g fill="none" stroke="#C2410C" stroke-width="14" opacity="0.55"><circle cx="400" cy="270" r="110"/><path d="M400 200v140M330 270h140M355 225l90 90M445 225l-90 90"/></g><text x="400" y="440" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="bold" fill="#78716C">MejaKu</text></svg>`
+  )
 
 // Backward-compat untuk import lama.
 const DEFAULT_FOOD_IMAGE = FALLBACK_FOOD_IMAGE
@@ -87,10 +96,10 @@ function paymentMethodLabel(rawMethod?: string | null, fallbackLabel?: string | 
 export function transformBackendMenuItem(raw: any): MenuItem {
   const portions: PortionOption[] = Array.isArray(raw.portions) && raw.portions.length > 0
     ? raw.portions.map((p: any) => ({
-        id: String(p.id),
+        id: String(p.id ?? p.name),
         name: p.name || 'Porsi Biasa',
-        description: p.description || (p.name?.toLowerCase().includes('jumbo') ? 'Ukuran porsi lebih besar' : 'Ukuran porsi standar'),
-        price: Number(p.surcharge ?? p.price ?? 0),
+        description: p.description || (String(p.name || '').toLowerCase().includes('jumbo') ? 'Ukuran porsi lebih besar' : 'Ukuran porsi standar'),
+        price: Number(p.surcharge ?? p.price ?? p.extra_price ?? 0),
       }))
     : [
         {
@@ -101,11 +110,18 @@ export function transformBackendMenuItem(raw: any): MenuItem {
         },
       ]
 
-  const spices: SpiceOption[] = Array.isArray(raw.spice_levels) && raw.spice_levels.length > 0
-    ? raw.spice_levels.map((s: any) => ({
-        id: String(s.id),
+  const spiceSource: any[] | null = Array.isArray(raw.spice_levels)
+    ? raw.spice_levels
+    : Array.isArray(raw.spices)
+      ? raw.spices
+      : Array.isArray(raw.spiceLevels)
+        ? raw.spiceLevels
+        : null
+  const spices: SpiceOption[] = spiceSource && spiceSource.length > 0
+    ? spiceSource.map((s: any) => ({
+        id: String(s.id ?? s.name),
         name: s.name,
-        badge: s.level === 1 ? 'Direkomendasikan' : undefined,
+        badge: s.level === 1 || s.sort_order === 2 ? 'Direkomendasikan' : undefined,
       }))
     : (raw.has_spice_option ? [
         { id: '1', name: 'Tidak Pedas' },
@@ -118,38 +134,46 @@ export function transformBackendMenuItem(raw: any): MenuItem {
 
   const addons: AddonOption[] = Array.isArray(raw.addons)
     ? raw.addons.map((a: any) => ({
-        id: String(a.id),
+        id: String(a.id ?? a.name),
         name: a.name,
-        price: Number(a.price ?? 0),
+        price: Number(a.price ?? a.surcharge ?? 0),
       }))
     : []
 
   const merchantName = typeof raw.merchant === 'object' && raw.merchant !== null
-    ? raw.merchant.name
-    : (typeof raw.merchant === 'string' ? raw.merchant : 'Mitra Pujasera')
+    ? (raw.merchant.name || 'Mitra MejaKu')
+    : (typeof raw.merchant === 'string' && raw.merchant ? raw.merchant : (raw.merchant_name || 'Mitra MejaKu'))
 
-  const img = resolveBackendImage(raw.image ?? raw.image_url) || DEFAULT_FOOD_IMAGE
-  const gallery = Array.isArray(raw.gallery) && raw.gallery.length > 0
-    ? raw.gallery.map((g: any) => resolveBackendImage(g) || img)
+  const img = resolveBackendImage(raw.image ?? raw.image_url ?? raw.imageUrl) || DEFAULT_FOOD_IMAGE
+  const gallerySource: unknown = Array.isArray(raw.gallery)
+    ? raw.gallery
+    : Array.isArray(raw.images)
+      ? raw.images
+      : null
+  const gallery = Array.isArray(gallerySource) && gallerySource.length > 0
+    ? (gallerySource as any[]).map((g: any) => resolveBackendImage(typeof g === 'string' ? g : (g?.url ?? g?.image)) || img)
     : [img]
+
+  const ratingValue = raw.rating ?? raw.average_rating ?? raw.avg_rating ?? raw.avgRating ?? 5.0
+  const reviewsValue = raw.rating_count ?? raw.ratings_count ?? raw.reviews_count ?? raw.reviewsCount ?? raw.total_reviews ?? 0
 
   return {
     id: String(raw.id),
     slug: raw.slug || `menu-${raw.id}`,
     name: raw.name,
     merchant: merchantName,
-    merchantBadge: raw.merchant_badge || 'Pujasera',
-    rating: raw.rating !== undefined ? Number(raw.rating) : 5.0,
-    reviewsCount: raw.rating_count !== undefined ? Number(raw.rating_count) : 0,
-    basePrice: Number(raw.base_price ?? raw.price ?? 0),
+    merchantBadge: raw.merchant_badge || raw.merchantBadge || 'Pujasera',
+    rating: Number(ratingValue),
+    reviewsCount: Number(reviewsValue),
+    basePrice: Number(raw.base_price ?? raw.basePrice ?? raw.price ?? 0),
     description: raw.description || 'Hidangan lezat disajikan hangat langsung ke meja Anda.',
-    badge: raw.badge || (raw.rating && Number(raw.rating) >= 4.8 ? 'POPULER' : undefined),
+    badge: raw.badge || (Number(ratingValue) >= 4.8 ? 'POPULER' : undefined),
     image: img,
     gallery,
     portions,
     spices,
     addons,
-    category: raw.category || 'makanan-utama',
+    category: raw.category || raw.category_slug || raw.categorySlug || 'makanan-utama',
   }
 }
 
@@ -180,8 +204,8 @@ export function transformBackendOrder(raw: any): Order {
           cartId: `server-${menuItem.id || idx}-${idx}`,
           itemId: String(menuItem.id || idx + 1),
           slug: menuItem.slug || `menu-${menuItem.id || idx + 1}`,
-          name: menuItem.name || 'Menu Pujasera',
-          merchant: menuItem.merchant?.name || 'Warung Bali Dwi',
+          name: menuItem.name || 'Menu',
+          merchant: menuItem.merchant?.name || 'Mitra MejaKu',
           image: resolveBackendImage(menuItem.image ?? menuItem.image_url) || DEFAULT_FOOD_IMAGE,
           basePrice: unitPrice,
           portion,
@@ -211,8 +235,8 @@ export function transformBackendOrder(raw: any): Order {
       }
     : {
         itemId: '1',
-        name: 'Menu Pujasera',
-        merchant: 'Warung Bali Dwi',
+        name: 'Menu',
+        merchant: 'Mitra MejaKu',
         image: DEFAULT_FOOD_IMAGE,
         basePrice: 0,
         portion: { id: '1', name: 'Porsi Biasa', description: 'Ukuran porsi standar', price: 0 },
@@ -223,7 +247,7 @@ export function transformBackendOrder(raw: any): Order {
         subtotal: 0,
       }
 
-  const tableCode = raw.table?.code || 'A12'
+  const tableCode = raw.table?.code || ''
   const floorNum = parseInt(String(raw.table?.floor || '1').replace(/\D/g, ''), 10) || 1
   const payment = raw.payment || {}
   const rawPaymentMethod = payment.method || raw.payment_method
@@ -234,7 +258,7 @@ export function transformBackendOrder(raw: any): Order {
     paymentCode: payment.payment_code || orderNum.replace(/-/g, ''),
     createdAt: raw.created_at || new Date().toISOString(),
     expiresAt: payment.expires_at || raw.expires_at || new Date(Date.now() + 18 * 60 * 1000).toISOString(),
-    merchant: orderItems[0]?.merchant || 'Warung Bali Dwi',
+    merchant: orderItems[0]?.merchant || 'Mitra MejaKu',
     table: {
       tableNumber: tableCode,
       floor: floorNum,
@@ -248,7 +272,7 @@ export function transformBackendOrder(raw: any): Order {
     pricing: {
       subtotal: Number(raw.subtotal || 0),
       serviceFee: Number(raw.service_fee || 0),
-      taxRate: 0.1,
+      taxRate: Number(raw.tax_rate ?? ENV.taxRate),
       tax: Number(raw.tax || 0),
       discount: Number(raw.discount || 0),
       total: Number(raw.total || 0),

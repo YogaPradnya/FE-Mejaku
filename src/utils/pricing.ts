@@ -1,7 +1,9 @@
 import type { PortionOption, AddonOption, OrderPricing } from '@/types'
+import { ENV } from '@/config/env'
 
-export const SERVICE_FEE = 3000
-export const TAX_RATE = 0.10
+/** Fallback lokal — sumber kebenaran tetap angka dari backend. Bisa dioverride via ENV. */
+export const SERVICE_FEE = ENV.serviceFee
+export const TAX_RATE = ENV.taxRate
 
 /**
  * Format a number into Indonesian Rupiah format: Rp 72.600

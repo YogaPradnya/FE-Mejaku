@@ -159,7 +159,7 @@ function handleReorder(orderId: string) {
           <div class="modal-header">
             <div>
               <h3 class="font-display modal-title">Riwayat Pesanan</h3>
-              <p class="modal-sub">Daftar transaksi pesanan Anda di Warung Bali Dwi</p>
+              <p class="modal-sub">Daftar transaksi pesanan Anda</p>
             </div>
             <button type="button" class="close-btn" @click="showHistoryModal = false">
               <X :size="20" />

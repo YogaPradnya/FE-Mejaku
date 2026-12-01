@@ -1,17 +1,22 @@
 /**
  * client.ts - API client for MejaKu Laravel backend.
+ * Base URL dibaca dari ENV (VITE_API_BASE_URL), bukan hardcode.
  */
+import { ENV } from '@/config/env'
 
-const DEFAULT_API_BASE = 'http://localhost:8000/api'
 const LS_API_BASE = 'mejaku_api_base'
 
 export function getApiBaseUrl(): string {
-  if (typeof window !== 'undefined') {
-    const custom = localStorage.getItem(LS_API_BASE)
-    if (custom) return custom.replace(/\/+$/, '')
+  if (typeof window !== 'undefined' && ENV.allowApiOverride) {
+    try {
+      const custom = localStorage.getItem(LS_API_BASE)
+      if (custom) return custom.replace(/\/+$/, '')
+    } catch {
+      // localStorage tidak tersedia (private mode) — lanjut ke ENV.
+    }
     if (import.meta.env.DEV || ['5173', '5174'].includes(window.location.port)) return '/api'
   }
-  return DEFAULT_API_BASE
+  return ENV.apiBaseUrl.replace(/\/+$/, '')
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {

@@ -1,16 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
-import { api } from '@/api/client'
 import {
   CheckCircle2,
   QrCode,
-  MapPin,
-  Compass,
   ArrowLeft,
-  Share2,
-  Sparkles,
-  Flame,
   RefreshCw,
 } from 'lucide-vue-next'
 import confetti from 'canvas-confetti'
@@ -18,12 +12,9 @@ import AppNavbar from '@/components/common/AppNavbar.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 import AppBreadcrumb from '@/components/common/AppBreadcrumb.vue'
 import PriceBreakdown from '@/components/common/PriceBreakdown.vue'
-import OrderTimeline from '@/components/common/OrderTimeline.vue'
 import HelpCallout from '@/components/common/HelpCallout.vue'
 import { useOrderStore } from '@/stores/orderStore'
-import { formatRupiah } from '@/utils/pricing'
 import { handleMenuImgError } from '@/utils/adapters'
-import type { PrepStatus } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -71,8 +62,6 @@ const breadcrumbItems = computed(() => [
   { label: 'Pesanan Berhasil' },
 ])
 
-const currentPrepStatus = ref<PrepStatus>(activeOrder.value?.prepStatus || 'preparing')
-
 const orderItems = computed(() => {
   if (activeOrder.value?.items && activeOrder.value.items.length > 0) {
     return activeOrder.value.items
@@ -108,74 +97,11 @@ const confirmedPricing = computed(() => {
   return orderStore.pricing
 })
 
-const orderItemsFoodNames = computed(() => {
-  return orderItems.value.map((i) => i.name).join(' & ')
-})
-
-const paymentTimeDisplay = computed(() => {
-  if (activeOrder.value?.paymentTimestamp) {
-    return activeOrder.value.paymentTimestamp
-  }
-  if (orderStore.currentOrder?.paymentTimestamp) {
-    return orderStore.currentOrder.paymentTimestamp
-  }
-  const now = new Date()
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`
-})
-
-let pollTimer: any = null
-
-function mapBackendStatus(backendStatus: string): PrepStatus {
-  switch (backendStatus) {
-    case 'ready':
-      return 'ready'
-    case 'completed':
-      return 'completed'
-    case 'preparing':
-      return 'preparing'
-    case 'paid':
-    case 'pending':
-    default:
-      return 'received'
-  }
-}
-
-async function checkLiveOrderStatus() {
-  const currentId = (route.params.orderId as string) || orderStore.currentOrder?.id
-  if (!currentId) return
-
-  if (!orderStore.currentOrder || orderStore.currentOrder.id !== currentId) {
-    await orderStore.fetchOrder(currentId)
-  }
-
-  try {
-    const res = await api.getOrder(currentId)
-    if (res.data) {
-      const backendPrep = res.data.preparation_status || res.data.status
-      if (backendPrep) {
-        const mapped = mapBackendStatus(backendPrep)
-        currentPrepStatus.value = mapped
-        orderStore.setPrepStatus(mapped)
-        if (backendPrep === 'completed' && pollTimer) {
-          clearInterval(pollTimer)
-          pollTimer = null
-        }
-      }
-    }
-  } catch {
-    // Abaikan error polling
-  }
-}
-
 onMounted(() => {
   if (routeOrderId.value) {
     orderStore.loadOrderFromHistory(routeOrderId.value)
   } else if (!orderStore.currentOrder && orderStore.orderHistory.length > 0) {
     orderStore.currentOrder = orderStore.orderHistory[0]
-  }
-
-  if (activeOrder.value?.prepStatus) {
-    currentPrepStatus.value = activeOrder.value.prepStatus
   }
 
   // Fire celebration confetti!
@@ -189,34 +115,7 @@ onMounted(() => {
   } catch {
     // Ignore confetti errors if canvas unavailable
   }
-
-  checkLiveOrderStatus()
-  pollTimer = setInterval(checkLiveOrderStatus, 4000)
 })
-
-onUnmounted(() => {
-  if (pollTimer) {
-    clearInterval(pollTimer)
-    pollTimer = null
-  }
-})
-
-function handleStatusUpdate(_newStatus: PrepStatus) {
-  // Timeline bersifat read-only: status dapur hanya boleh berubah dari
-  // backend (polling 4 detik menimpanya). Minta status terbaru sekarang.
-  void checkLiveOrderStatus()
-}
-
-function scrollToTimeline() {
-  const el = document.getElementById('live-timeline-card')
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth' })
-    el.classList.add('pulse-highlight')
-    setTimeout(() => {
-      el.classList.remove('pulse-highlight')
-    }, 1500)
-  }
-}
 
 function handleReorderThisOrder() {
   const ord = activeOrder.value
@@ -252,34 +151,9 @@ function handleReorderThisOrder() {
 
       <!-- Main Two-Column Layout (800px Left, 432px Right) -->
       <div class="confirm-grid">
-        <!-- LEFT COLUMN: Timeline & Delivery Details -->
+        <!-- LEFT COLUMN: Delivery Details -->
         <div class="confirm-left-col">
-          <!-- 1. Status Pesanan Langsung -->
-          <div id="live-timeline-card" class="timeline-card card-surface">
-            <div class="card-head-between">
-              <div>
-                <h2 class="card-section-title">Status Pesanan Langsung</h2>
-                <span class="card-section-sub">
-                  Estimasi siap saji dalam 20–25 menit · Diperbarui otomatis
-                </span>
-              </div>
-              <div class="badge-pill badge-pill-primary">
-                <Flame :size="13" />
-                <span>Live Dapur</span>
-              </div>
-            </div>
-
-            <!-- Vertical Timeline -->
-            <OrderTimeline
-              :status="currentPrepStatus"
-              :payment-timestamp="paymentTimeDisplay"
-              :food-name="orderItemsFoodNames"
-              :table-number="orderTable.tableNumber"
-              @update:status="handleStatusUpdate"
-            />
-          </div>
-
-          <!-- 2. Detail Pengantaran Meja Card -->
+          <!-- 1. Detail Pengantaran Meja Card -->
           <div class="table-card card-surface">
             <div class="card-head-between">
               <div>
@@ -302,7 +176,7 @@ function handleReorderThisOrder() {
               <div class="table-location-meta">
                 <span class="meta-sub">Meja Terpilih Anda</span>
                 <strong class="meta-title">
-                  Meja {{ orderTable.tableNumber }} · Lantai {{ orderTable.floor }}
+                  Meja {{ orderTable.tableNumber || '—' }} · Lantai {{ orderTable.floor }}
                 </strong>
                 <p class="meta-desc">
                   Pesanan akan diantar langsung ke meja ini oleh pramusaji.
@@ -311,7 +185,7 @@ function handleReorderThisOrder() {
             </div>
           </div>
 
-          <!-- 3. Help Callout -->
+          <!-- 2. Help Callout -->
           <HelpCallout
             title="Ada kendala atau instruksi tambahan untuk dapur?"
             description="Hubungi bantuan langsung mitra atau pramusaji melalui fitur Bantuan MejaKu."
@@ -321,7 +195,7 @@ function handleReorderThisOrder() {
 
         <!-- RIGHT COLUMN: CTA & Ringkasan Hidangan -->
         <aside class="confirm-right-col">
-          <!-- Actions: Order Number, Lacak & Kembali -->
+          <!-- Actions: Order Number & Kembali -->
           <div class="confirm-actions-wrap">
             <div class="order-number-card">
               <div class="ord-card-row">
@@ -337,15 +211,6 @@ function handleReorderThisOrder() {
                 </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              class="btn-primary btn-track"
-              @click="scrollToTimeline"
-            >
-              <Compass :size="18" />
-              <span>Lacak Pesanan Langsung</span>
-            </button>
 
             <button
               type="button"
@@ -383,7 +248,7 @@ function handleReorderThisOrder() {
                   @error="handleMenuImgError"
                 />
                 <div class="dish-mini-meta">
-                  <span class="dish-merchant">{{ item.merchant || 'Warung Bali Dwi' }}</span>
+                  <span class="dish-merchant">{{ item.merchant || 'Mitra MejaKu' }}</span>
                   <strong class="dish-name">{{ item.name }}</strong>
                   <span class="dish-sub">
                     {{ item.quantity }} × {{ item.portion?.name || 'Porsi Standar' }}
@@ -543,14 +408,9 @@ function handleReorderThisOrder() {
   gap: 24px;
 }
 
-.timeline-card,
 .table-card {
   padding: 28px;
   transition: box-shadow 0.3s ease;
-}
-
-.pulse-highlight {
-  box-shadow: 0 0 0 4px var(--primary-soft), 0 16px 36px rgba(194, 65, 12, 0.15) !important;
 }
 
 .card-head-between {
@@ -636,12 +496,6 @@ function handleReorderThisOrder() {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.btn-track {
-  width: 100%;
-  padding: 16px;
-  font-size: 16px;
 }
 
 .btn-back-home {

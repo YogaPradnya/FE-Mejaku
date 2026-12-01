@@ -1,6 +1,9 @@
 /**
  * Helper Snap.js Midtrans untuk Mejaku customer FE.
+ * Client key & mode dibaca dari ENV (VITE_MIDTRANS_*), bukan hardcode.
+ * Hanya pakai CLIENT key (Mid-client-...) di browser — JANGAN server key.
  */
+import { ENV } from '@/config/env'
 
 declare global {
   interface Window {
@@ -14,6 +17,13 @@ function snapScriptUrl(isProduction: boolean): string {
   return isProduction
     ? 'https://app.midtrans.com/snap/snap.js'
     : 'https://app.sandbox.midtrans.com/snap/snap.js'
+}
+
+export function getMidtransConfig() {
+  return {
+    clientKey: ENV.midtransClientKey,
+    isProduction: ENV.midtransIsProduction,
+  }
 }
 
 export function ensureSnapLoaded(clientKey: string, isProduction: boolean = false): Promise<void> {

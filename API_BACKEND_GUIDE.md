@@ -20,20 +20,21 @@ Frontend MejaKu dirancang sebagai aplikasi client tunggal (*Single Page Applicat
 
 ## 2. Konfigurasi Environment Backend (.env)
 
-Berikut adalah variabel lingkungan utama yang diperlukan pada file `.env` di backend Laravel agar seluruh fitur MejaKu beroperasi secara penuh:
+> ⚠️ File `.env` backend TIDAK boleh di-commit. Salin dari `.env.example` milik
+> backend dan isi nilai aslinya hanya di server / mesin lokal masing-masing.
 
 ```env
 APP_NAME=MejaKu
 APP_ENV=local
-APP_KEY=base64:...
+APP_KEY=base64:ISI_DENGAN_KUNCI_GENERATE_SENDIRI
 APP_DEBUG=true
 APP_URL=http://localhost:8000
 
 # Pengaturan Basis Data (SQLite)
 DB_CONNECTION=sqlite
 
-# Pengaturan AI Chatbot (Groq API)
-GROQ_API_KEY=gsk_...
+# Pengaturan AI Chatbot (Groq API) — HANYA di backend, jangan ke frontend
+GROQ_API_KEY=ISI_DENGAN_GROQ_API_KEY_ASLI
 GROQ_MODEL=qwen/qwen3.8-27b
 GROQ_MAX_TOKENS=512
 
@@ -41,18 +42,18 @@ GROQ_MAX_TOKENS=512
 MEJAKU_SERVICE_FEE=3000
 MEJAKU_TAX_RATE=0.10
 
-# Pengaturan Pembayaran Midtrans Snap QRIS
+# Pengaturan Pembayaran Midtrans Snap QRIS — HANYA di backend
 # Jika dikosongkan, backend beroperasi dalam mode simulasi transaksi lokal.
-MIDTRANS_SERVER_KEY=Mid-server-...
-MIDTRANS_CLIENT_KEY=Mid-client-...
+MIDTRANS_SERVER_KEY=ISI_DENGAN_MIDTRANS_SERVER_KEY_ASLI
+MIDTRANS_CLIENT_KEY=ISI_DENGAN_MIDTRANS_CLIENT_KEY_ASLI
 MIDTRANS_IS_PRODUCTION=false
 MIDTRANS_IS_SANITIZED=true
 MIDTRANS_IS_3DS=true
 
-# Akun Awal Dashboard Admin
+# Akun Awal Dashboard Admin — ganti password default setelah instalasi pertama
 ADMIN_NAME="Administrator"
 ADMIN_EMAIL="admin@mejaku.local"
-ADMIN_PASSWORD="admin123"
+ADMIN_PASSWORD="ISI_DENGAN_PASSWORD_KUAT"
 ```
 
 ---
@@ -337,7 +338,7 @@ Menghubungkan asisten cerdas MejaKu dengan LLM (Groq AI Model `qwen/qwen3.8-27b`
 
 1. **Pindah ke Direktori Backend**:
    ```bash
-   cd /home/archara/Documents/kodingan/Tugas/WebLanjutan/backend
+   cd /path/ke/backend
    ```
 
 2. **Instalasi Dependensi PHP & Composer**:

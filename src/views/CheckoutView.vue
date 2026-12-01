@@ -151,7 +151,7 @@ async function handleCreateOrder() {
           </div>
           <h2 class="font-display empty-cart-h2">Keranjang Pesananmu Masih Kosong</h2>
           <p class="empty-cart-desc">
-            Kamu belum memilih menu dari Warung Bali Dwi. Yuk jelajahi buku menu dan pilih hidangan favoritmu!
+            Kamu belum memilih menu. Yuk jelajahi buku menu dan pilih hidangan favoritmu!
           </p>
           <RouterLink to="/" class="btn-primary btn-empty-cta">
             Lihat Buku Menu
@@ -167,7 +167,7 @@ async function handleCreateOrder() {
             <span class="checkout-eyebrow">Sedikit Lagi, Pesanan Siap</span>
             <h1 class="font-display checkout-h1">Keranjang & Pembayaran</h1>
             <p class="checkout-desc">
-              Periksa pesananmu, konfirmasi meja, lalu bayar dengan aman. Segar dari Warung Bali Dwi.
+              Periksa pesananmu, konfirmasi meja, lalu bayar dengan aman. Segar dari dapur mitra kami.
             </p>
           </div>
 
@@ -189,7 +189,7 @@ async function handleCreateOrder() {
                   <div>
                     <h2 class="step-title">Periksa pesananmu</h2>
                     <span class="step-subtitle">
-                      Disiapkan Warung Bali Dwi · Estimasi 20–25 menit
+                      Disiapkan mitra dapur · Estimasi 20–25 menit
                     </span>
                   </div>
                 </div>

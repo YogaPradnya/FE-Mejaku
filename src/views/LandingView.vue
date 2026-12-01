@@ -141,7 +141,7 @@ function scrollToSection(id: string) {
               <div class="pulse-dot" />
               <div>
                 <div class="table-tag-venue">MejaKu</div>
-                <div class="table-tag-name">Meja A12 · Terverifikasi</div>
+                <div class="table-tag-name">Pindai QR · Pesan · Bayar</div>
               </div>
             </div>
 
@@ -157,7 +157,7 @@ function scrollToSection(id: string) {
             <!-- Live Order Activity Badge -->
             <div class="floating-badge-live-order">
               <Flame :size="16" class="live-flame-icon" />
-              <span>Pesanan Populer: <strong>Nasi Campur Bali Agung</strong></span>
+              <span>Tanpa Antre Kasir · Pesan dari Meja</span>
             </div>
           </div>
         </div>
@@ -217,7 +217,7 @@ function scrollToSection(id: string) {
             <button
               type="button"
               class="how-card-cta"
-              @click="router.push('/menu/nasi-campur-bali-agung')"
+              @click="router.push('/menu')"
             >
               <span>Sesuaikan pesanan</span>
               <ChevronRight :size="16" />
@@ -239,7 +239,7 @@ function scrollToSection(id: string) {
             <button
               type="button"
               class="how-card-cta"
-              @click="router.push('/menu/nasi-campur-bali-agung')"
+              @click="router.push('/menu')"
             >
               <span>Pesanan langsung ke dapur</span>
               <ChevronRight :size="16" />
@@ -364,7 +364,7 @@ function scrollToSection(id: string) {
               <div class="phone-inner-content">
                 <div class="phone-nav">
                   <div class="mini-logo">M</div>
-                  <span class="mini-table">Meja 12 · Pujasera Sunset</span>
+                  <span class="mini-table">Meja Kamu · Pujasera</span>
                 </div>
 
                 <div class="phone-dish-card">
@@ -425,7 +425,7 @@ function scrollToSection(id: string) {
             <button
               type="button"
               class="btn-primary"
-              @click="router.push('/menu/nasi-campur-bali-agung')"
+              @click="router.push('/menu')"
             >
               <span>Lihat Contoh Langsung</span>
               <ArrowRight :size="16" />

@@ -18,23 +18,32 @@ import { api } from '@/api/client'
 import { transformBackendOrder, transformBackendMenuItem, FALLBACK_FOOD_IMAGE } from '@/utils/adapters'
 
 export const INITIAL_DEFAULT_TABLE: TableInfo = {
-  tableNumber: 'A12',
-  floor: 2,
+  tableNumber: '',
+  floor: 1,
   isVerified: false,
 }
 
-export const DEFAULT_FALLBACK_ITEM: MenuItem = {
-  id: '1',
-  slug: 'nasi-campur-bali-agung',
-  name: 'Nasi Campur Bali Agung',
-  merchant: 'Warung Bali Dwi',
-  basePrice: 58000,
-  description: 'Nasi campur khas Bali dengan lauk lengkap dan bumbu rempah pilihan.',
+/**
+ * Item kosong netral — tidak ada lagi menu dummy "Nasi Campur".
+ * Diisi dari backend via setActiveItem() saat halaman detail/menu dimuat.
+ * Jika backend belum merespons, UI harus menampilkan state loading/kosong,
+ * bukan menu palsu seolah-olah tersedia.
+ */
+export const EMPTY_MENU_ITEM: MenuItem = {
+  id: '',
+  slug: '',
+  name: '',
+  merchant: '',
+  basePrice: 0,
+  description: '',
   image: FALLBACK_FOOD_IMAGE,
-  portions: [{ id: '1', name: 'Porsi Biasa', description: 'Ukuran porsi standar', price: 0 }],
-  spices: [{ id: '1', name: 'Biasa' }],
+  portions: [{ id: '1', name: 'Porsi Standar', description: 'Ukuran porsi standar', price: 0 }],
+  spices: [{ id: '1', name: 'Standar' }],
   addons: [],
 }
+
+/** Alias kompatibilitas — jangan dipakai untuk data baru. */
+export const DEFAULT_FALLBACK_ITEM: MenuItem = EMPTY_MENU_ITEM
 
 export const useOrderStore = defineStore('order', () => {
   // Table context
@@ -44,9 +53,10 @@ export const useOrderStore = defineStore('order', () => {
   const cartItems = ref<CartItem[]>([])
 
   // Active item configuration (when viewing/customizing an item)
-  const currentItem = ref<MenuItem>(DEFAULT_FALLBACK_ITEM)
-  const currentPortion = ref<PortionOption>(DEFAULT_FALLBACK_ITEM.portions[0])
-  const currentSpice = ref<SpiceOption>(DEFAULT_FALLBACK_ITEM.spices[0])
+  // Dimulai kosong — diisi backend. Jangan tampilkan sebagai menu pesan.
+  const currentItem = ref<MenuItem>(EMPTY_MENU_ITEM)
+  const currentPortion = ref<PortionOption>(EMPTY_MENU_ITEM.portions[0])
+  const currentSpice = ref<SpiceOption>(EMPTY_MENU_ITEM.spices[0])
   const currentAddons = ref<AddonOption[]>([])
   const quantity = ref<number>(1) // quantity for the item currently being customized
   const customerNote = ref<string>('')
@@ -347,7 +357,10 @@ export const useOrderStore = defineStore('order', () => {
       throw new Error('Keranjang pesanan masih kosong. Silakan pilih menu terlebih dahulu.')
     }
 
-    const tableCode = table.value.tableNumber || 'A12'
+    const tableCode = (table.value.tableNumber || '').trim().toUpperCase()
+    if (!tableCode) {
+      throw new Error('Meja belum terverifikasi. Pindai QR meja terlebih dahulu sebelum memesan.')
+    }
     // Idempotency key stabil per isi keranjang: retry request yang sama
     // (mis. double-klik) tidak membuat order ganda di backend.
     const cartSig = cartItems.value.map((it) => `${it.itemId}x${it.quantity}`).join('|')
@@ -679,9 +692,11 @@ export const useOrderStore = defineStore('order', () => {
         if (saved.order) currentOrder.value = saved.order
         if (saved.paymentDeadline) paymentDeadline.value = saved.paymentDeadline
 
-        // Load order history (saring order dummy jika ada)
+        // Load order history (hanya data backend asli)
         if (Array.isArray(saved.orderHistory)) {
-          orderHistory.value = saved.orderHistory.filter((o: Order) => o.id !== 'MJK-51204-BA')
+          orderHistory.value = saved.orderHistory.filter(
+            (o: Order) => o && typeof o.id === 'string' && o.id.length > 0
+          )
         }
       } else {
         cartItems.value = []
@@ -704,12 +719,12 @@ export const useOrderStore = defineStore('order', () => {
       const menuRes = await api.getMenus()
       if (menuRes.data && Array.isArray(menuRes.data) && menuRes.data.length > 0) {
         const firstBackendItem = transformBackendMenuItem(menuRes.data[0])
-        if (currentItem.value.id === '1' && currentItem.value.name === DEFAULT_FALLBACK_ITEM.name) {
+        if (!currentItem.value.id) {
           setActiveItem(firstBackendItem)
         }
       }
     } catch {
-      // Abaikan jika offline
+      // Abaikan jika offline — biarkan item kosong, jangan tampilkan menu palsu
     }
   }
 

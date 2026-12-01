@@ -453,7 +453,7 @@ watch(showRatingModal, (val) => {
               <h4 class="dietary-title">Bahan & Catatan Diet</h4>
             </div>
             <p class="dietary-body">
-              {{ currentItem.dietaryNotes || 'Dibuat dengan bahan-bahan segar pilihan dan racikan bumbu khas Warung Bali Dwi. Halal dan higienis.' }}
+              {{ currentItem.dietaryNotes || 'Dibuat dengan bahan-bahan segar pilihan dan racikan bumbu khas mitra dapur kami. Halal dan higienis.' }}
             </p>
           </div>
         </div>
